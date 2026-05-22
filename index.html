@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Farland Chronicle - Tactical RPG</title>
+    <!-- Premium Fantasy & Modern Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800&family=Outfit:wght@300;400;600;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+    <div id="game-container">
+        <!-- Background Ambient Grid/Glow -->
+        <div class="ambient-glow"></div>
+
+        <!-- Top Header Info -->
+        <header id="game-header" class="glass-panel">
+            <div class="stage-info">
+                <span class="label">STAGE</span>
+                <span id="stage-number" class="value">01</span>
+                <span class="divider">|</span>
+                <span id="stage-objective" class="value">모든 적을 격퇴하라!</span>
+            </div>
+            <div class="game-meta">
+                <div class="turn-counter">
+                    <span class="label">TURN</span>
+                    <span id="turn-count" class="value">1</span>
+                </div>
+                <button id="sound-toggle" class="glass-btn" title="음악 켜기/끄기">
+                    <span class="icon">🎵</span> <span class="text">BGM OFF</span>
+                </button>
+            </div>
+        </header>
+
+        <!-- Canvas Viewport for Isometric Map & Particles -->
+        <main id="viewport-container">
+            <canvas id="game-canvas"></canvas>
+            
+            <!-- Command Menu (Contextual, floats near active unit) -->
+            <div id="command-menu" class="glass-panel hidden">
+                <div class="menu-header">명령</div>
+                <button id="btn-move" class="menu-item"><span class="icon">👣</span> 이동</button>
+                <button id="btn-attack" class="menu-item"><span class="icon">⚔️</span> 공격</button>
+                <button id="btn-skill" class="menu-item"><span class="icon">🔥</span> 스킬</button>
+                <button id="btn-standby" class="menu-item"><span class="icon">🛡️</span> 대기</button>
+                <button id="btn-cancel" class="menu-item cancel"><span class="icon">❌</span> 취소</button>
+            </div>
+
+            <!-- Skill Submenu -->
+            <div id="skill-menu" class="glass-panel hidden">
+                <div class="menu-header">스킬 선택</div>
+                <div id="skill-list">
+                    <!-- Loaded dynamically -->
+                </div>
+                <button id="btn-skill-cancel" class="menu-item cancel"><span class="icon">↩️</span> 뒤로</button>
+            </div>
+        </main>
+
+        <!-- Sidebar / Side HUD Panels -->
+        <aside id="game-sidebar">
+            <!-- Active Selected Unit Info -->
+            <section id="unit-hud" class="glass-panel">
+                <div class="hud-title">유닛 정보</div>
+                <div class="unit-portrait-container">
+                    <div id="unit-avatar" class="portrait-avatar"></div>
+                    <div class="unit-basic-info">
+                        <span id="unit-name" class="name">Alen</span>
+                        <span id="unit-class" class="class-badge">용사 (Lv.1)</span>
+                    </div>
+                </div>
+                
+                <div class="bar-group">
+                    <div class="bar-label"><span>HP</span><span id="unit-hp-text">100/100</span></div>
+                    <div class="bar-container hp-bar">
+                        <div id="unit-hp-fill" class="bar-fill" style="width: 100%;"></div>
+                    </div>
+                </div>
+
+                <div class="bar-group">
+                    <div class="bar-label"><span>MP</span><span id="unit-mp-text">30/30</span></div>
+                    <div class="bar-container mp-bar">
+                        <div id="unit-mp-fill" class="bar-fill" style="width: 100%;"></div>
+                    </div>
+                </div>
+
+                <div class="bar-group exp-group">
+                    <div class="bar-label"><span>EXP</span><span id="unit-exp-text">0/100</span></div>
+                    <div class="bar-container exp-bar">
+                        <div id="unit-exp-fill" class="bar-fill" style="width: 0%;"></div>
+                    </div>
+                </div>
+
+                <div class="stats-grid">
+                    <div class="stat-box">
+                        <span class="label">ATK</span>
+                        <span id="stat-atk" class="value">35</span>
+                    </div>
+                    <div class="stat-box">
+                        <span class="label">DEF</span>
+                        <span id="stat-def" class="value">12</span>
+                    </div>
+                    <div class="stat-box">
+                        <span class="label">MOV</span>
+                        <span id="stat-mov" class="value">4</span>
+                    </div>
+                    <div class="stat-box">
+                        <span class="label">RNG</span>
+                        <span id="stat-rng" class="value">1</span>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Combat Logs & Feeds -->
+            <section id="log-hud" class="glass-panel">
+                <div class="hud-title">전투 기록</div>
+                <div id="log-content" class="log-messages">
+                    <div class="system-message">환영합니다! 'Farland Chronicle'에 오신 것을 환영합니다.</div>
+                    <div class="system-message">마우스 클릭으로 유닛을 조작하세요.</div>
+                </div>
+            </section>
+        </aside>
+
+        <!-- Phase Overlay Banners (Sliding banner when phase changes) -->
+        <div id="phase-banner" class="banner-overlay hidden">
+            <div class="banner-glow"></div>
+            <div id="phase-text" class="banner-text">PLAYER PHASE</div>
+        </div>
+
+        <!-- Start Screen / Welcome Screen -->
+        <div id="start-screen" class="full-overlay">
+            <div class="overlay-glow"></div>
+            <div class="welcome-box glass-panel">
+                <h1 class="game-title">Farland Chronicle</h1>
+                <p class="game-subtitle">파랜드 크로니클: 전술적 서사시</p>
+                <div class="welcome-illustration">
+                    <!-- SVG fantasy emblem -->
+                    <svg viewBox="0 0 100 100" class="fantasy-emblem">
+                        <polygon points="50,10 90,30 90,70 50,90 10,70 10,30" fill="none" stroke="rgba(255,215,0,0.8)" stroke-width="2"/>
+                        <circle cx="50" cy="50" r="30" fill="none" stroke="rgba(0,191,255,0.6)" stroke-width="1.5" stroke-dasharray="3,3"/>
+                        <path d="M 35,50 L 50,25 L 65,50 L 50,75 Z" fill="none" stroke="rgba(255,99,71,0.8)" stroke-width="2"/>
+                    </svg>
+                </div>
+                <button id="btn-start-game" class="start-btn">모험 시작</button>
+                <p class="instruction-note">※ 사운드 합성이 활성화됩니다.</p>
+            </div>
+        </div>
+
+        <!-- Game Over & Stage Complete Overlays -->
+        <div id="victory-screen" class="full-overlay hidden">
+            <div class="overlay-glow gold"></div>
+            <div class="victory-box glass-panel">
+                <h2 class="result-title gold-text">STAGE CLEAR</h2>
+                <p class="result-subtitle">승리하였습니다! 전장에 평화가 깃듭니다.</p>
+                <div class="stats-summary">
+                    <p>소요 턴 수: <span id="victory-turns">0</span></p>
+                </div>
+                <button id="btn-next-stage" class="start-btn gold-btn">다음 스테이지</button>
+            </div>
+        </div>
+
+        <div id="defeat-screen" class="full-overlay hidden">
+            <div class="overlay-glow red"></div>
+            <div class="defeat-box glass-panel">
+                <h2 class="result-title red-text">DEFEAT</h2>
+                <p class="result-subtitle">전투에서 패배하였습니다...</p>
+                <button id="btn-restart" class="start-btn red-btn">다시 시작</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Core Game Scripts -->
+    <script src="js/sound.js"></script>
+    <script src="js/maps.js"></script>
+    <script src="js/characters.js"></script>
+    <script src="js/renderer.js"></script>
+    <script src="js/gameEngine.js"></script>
+    <script src="js/main.js"></script>
+</body>
+</html>
